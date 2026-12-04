@@ -4,8 +4,12 @@ use laravel::prelude::*;
 
 use crate::http::handlers::auth::{
     email_verifications, password_confirmations, password_reset_links, password_resets, registrations, sessions,
+    two_factor_challenges,
 };
-use crate::http::handlers::settings::{passwords, profile, security};
+use crate::http::handlers::settings::{
+    passwords, profile, security, two_factor, two_factor_confirmations, two_factor_qr_codes, two_factor_recovery_codes,
+    two_factor_secret_keys,
+};
 use crate::http::handlers::{dashboard, welcome};
 use crate::http::middleware::require_password;
 
@@ -18,6 +22,11 @@ pub fn routes(route: &mut Router) {
 
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
+
+        route.get("/two-factor-challenge", two_factor_challenges::create);
+        route
+            .post("/two-factor-challenge", two_factor_challenges::store)
+            .middleware(Throttle::per_minute(5).bucket("two-factor"));
 
         route.get("/forgot-password", password_reset_links::create);
         route.post("/forgot-password", password_reset_links::store);
@@ -61,6 +70,17 @@ pub fn routes(route: &mut Router) {
 
             route.middleware(require_password).group(|route| {
                 route.get("/settings/security", security::edit);
+
+                route.post("/user/two-factor-authentication", two_factor::store);
+                route.delete("/user/two-factor-authentication", two_factor::destroy);
+                route.post(
+                    "/user/confirmed-two-factor-authentication",
+                    two_factor_confirmations::store,
+                );
+                route.get("/user/two-factor-qr-code", two_factor_qr_codes::show);
+                route.get("/user/two-factor-secret-key", two_factor_secret_keys::show);
+                route.get("/user/two-factor-recovery-codes", two_factor_recovery_codes::index);
+                route.post("/user/two-factor-recovery-codes", two_factor_recovery_codes::store);
             });
         });
 

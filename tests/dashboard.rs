@@ -17,6 +17,7 @@ async fn authenticated_users_can_visit_the_dashboard(app: Application) -> larave
         .assert_inertia()
         .component("dashboard")
         .equals("auth.user.email", user.email.as_str())
+        .equals("auth.user.two_factor_enabled", false)
         .missing("auth.user.password");
 
     Ok(())

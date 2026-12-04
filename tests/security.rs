@@ -17,6 +17,9 @@ async fn the_security_page_is_displayed(app: Application) -> laravel::Result<()>
         .assert_ok()
         .assert_inertia()
         .component("settings/security")
+        .equals("canManageTwoFactor", true)
+        .equals("twoFactorEnabled", false)
+        .equals("requiresConfirmation", true)
         .has("passwordRules");
 
     Ok(())
