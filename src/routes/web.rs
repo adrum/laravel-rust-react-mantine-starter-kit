@@ -5,7 +5,9 @@ use laravel::prelude::*;
 use crate::http::handlers::auth::{
     email_verifications, password_confirmations, password_reset_links, password_resets, registrations, sessions,
 };
+use crate::http::handlers::settings::{passwords, profile, security};
 use crate::http::handlers::{dashboard, welcome};
+use crate::http::middleware::require_password;
 
 pub fn routes(route: &mut Router) {
     route.get("/", welcome::show);
@@ -37,6 +39,10 @@ pub fn routes(route: &mut Router) {
 
         route.get("/user/confirm-password", password_confirmations::create);
         route.post("/user/confirm-password", password_confirmations::store);
+
+        route.redirect("/settings", "/settings/profile");
+        route.get("/settings/profile", profile::edit);
+        route.patch("/settings/profile", profile::update);
     });
 
     route
@@ -44,6 +50,18 @@ pub fn routes(route: &mut Router) {
         .middleware(RequireVerifiedEmail)
         .group(|route| {
             route.get("/dashboard", dashboard::show);
+
+            route.delete("/settings/profile", profile::destroy);
+
+            route
+                .put("/settings/password", passwords::update)
+                .middleware(Throttle::per_minute(6).bucket("password-update"));
+
+            route.inertia("/settings/appearance", "settings/appearance");
+
+            route.middleware(require_password).group(|route| {
+                route.get("/settings/security", security::edit);
+            });
         });
 
     route

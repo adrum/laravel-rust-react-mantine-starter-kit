@@ -25,12 +25,25 @@ async fn password_confirmation_requires_authentication(app: Application) {
 async fn the_password_can_be_confirmed(app: Application) -> laravel::Result<()> {
     let user = create!(User::factory() { password: "password" }).await?;
 
-    app.post("/user/confirm-password")
+    let visit = app.get("/settings/security").acting_as(&user).await;
+    visit.assert_redirect_to("/user/confirm-password");
+
+    let confirmation = app
+        .post("/user/confirm-password")
         .acting_as(&user)
+        .with_cookies_from(&visit)
         .form([("password", "password")])
-        .await
-        .assert_redirect_to("/dashboard")
+        .await;
+
+    confirmation
+        .assert_redirect_contains("/settings/security")
         .assert_session_present("password_confirmed_at");
+
+    app.get("/settings/security")
+        .acting_as(&user)
+        .with_cookies_from(&confirmation)
+        .await
+        .assert_ok();
 
     Ok(())
 }
